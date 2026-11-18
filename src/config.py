@@ -1,0 +1,51 @@
+"""Settings for the measurement features.
+
+Every measurement feature sits behind a switch, so you can turn it off without
+touching the code. A switch is read from two places, in this order:
+  1. an environment variable (handy on your own laptop), then
+  2. Streamlit secrets (how you set it on Streamlit Community Cloud).
+If a switch is not set anywhere, it is OFF. That keeps the app exactly as it was.
+
+Local example (PowerShell):   $env:CD_CONSENT_ENABLED = "1"
+Cloud: App settings > Secrets, then add the line:  CD_CONSENT_ENABLED = "1"
+"""
+
+import os
+import re
+
+# GA4 measurement IDs look like G-ABC123XYZ9. We check the shape before we ever
+# put the value into a web page, so a typo (or a bad value) can never become code.
+GA4_ID_PATTERN = re.compile(r"^G-[A-Z0-9]{4,20}$")
+
+
+def _from_streamlit_secrets(name):
+    """Read a value from .streamlit/secrets.toml. Returns None if there is none."""
+    try:
+        import streamlit as st
+        return st.secrets.get(name)
+    except Exception:
+        # No secrets file, or Streamlit is not running (for example in a test).
+        return None
+
+
+def get_setting(name, default=""):
+    value = os.environ.get(name)
+    if value is None:
+        value = _from_streamlit_secrets(name)
+    return default if value is None else str(value).strip()
+
+
+def is_on(name):
+    """True for 1, true, yes or on (any capital letters). Everything else is False."""
+    return get_setting(name).lower() in ("1", "true", "yes", "on")
+
+
+def consent_enabled():
+    """Switch for the consent banner, the privacy page and the footer links."""
+    return is_on("CD_CONSENT_ENABLED")
+
+
+def ga4_measurement_id():
+    """The GA4 ID from the environment, or None if it is missing or malformed."""
+    value = get_setting("GA4_MEASUREMENT_ID")
+    return value if GA4_ID_PATTERN.match(value) else None

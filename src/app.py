@@ -7,6 +7,9 @@ import streamlit as st
 
 from engine import build_outfits, rank_outfits
 from layout import collage_svg, nav_html
+import consent
+import footer
+import privacy_page
 from themes import THEMES, WELCOME, apply_theme, landing_css
 
 st.set_page_config(page_title="Pearlfect", page_icon="🪞", layout="wide")
@@ -208,5 +211,11 @@ else:
     apply_theme(THEMES[st.session_state.theme])
     if page == "closet":
         closet_page()
+    elif page == "privacy":
+        privacy_page.render()
     else:
         questions_page()
+
+# Consent features. Both do nothing unless CD_CONSENT_ENABLED is switched on.
+footer.render((WELCOME if page == "vibe" else THEMES[st.session_state.theme])["text"])
+consent.render()
