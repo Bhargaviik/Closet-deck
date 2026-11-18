@@ -6,3 +6,10 @@ __pycache__/
 
 # big public dataset (download it yourself, see README)
 data/polyvore/
+
+# secrets: never commit these (GA4 ID, keys, Streamlit secrets)
+.streamlit/secrets.toml
+*.secret
+
+# test and tool caches
+.pytest_cache/
