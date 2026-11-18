@@ -220,7 +220,7 @@ def _banner():
     with st.container(key="consent-banner"):
         st.markdown("### Cookies and analytics")
         st.markdown(
-            "Pearlfect works without any tracking. With your OK, I would also like to "
+            "Closet Deck works without any tracking. With your OK, I would also like to "
             "count anonymous visits and clicks (Google Analytics) to learn which parts "
             "of the site people use. You can say no and still use everything. "
             "You can change your mind at any time with the link at the bottom of the page. "

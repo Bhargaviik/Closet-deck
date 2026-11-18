@@ -100,6 +100,6 @@ def torn_clip(seed=11):
 def nav_html(step):
     """The thin bar along the top of every page."""
     return (
-        '<div class="nav"><span class="logo">PEARLFECT</span>'
+        '<div class="nav"><span class="logo">CLOSET DECK</span>'
         f'<span class="step">0{step} / 03</span></div>'
     )

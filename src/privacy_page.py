@@ -15,7 +15,7 @@ NOTICE = """
 *Draft text. Last changed: [DATE]. [EDIT THIS PAGE BEFORE SHARING THE SITE WIDELY.]*
 
 ## Who is responsible
-[YOUR FULL NAME], [YOUR ADDRESS], [YOUR EMAIL]. Pearlfect is a personal project.
+[YOUR FULL NAME], [YOUR ADDRESS], [YOUR EMAIL]. Closet Deck is a personal project.
 
 ## What is stored on your device
 | What | Why | How long |

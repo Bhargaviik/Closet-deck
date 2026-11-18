@@ -12,7 +12,7 @@ import footer
 import privacy_page
 from themes import THEMES, WELCOME, apply_theme, landing_css
 
-st.set_page_config(page_title="Pearlfect", page_icon="🪞", layout="wide")
+st.set_page_config(page_title="Closet Deck", page_icon="🪞", layout="wide")
 
 PHOTO_FOLDER = Path("data/Photos")
 RATINGS_FILE = Path("data/ratings.csv")
@@ -84,7 +84,7 @@ def vibe_page():
     with st.container(key="landing-top"):
         st.markdown(nav_html(1), unsafe_allow_html=True)
         st.markdown('<p class="eyebrow">Your closet, mixed for today</p>', unsafe_allow_html=True)
-        st.markdown('<h1 class="mega">Pearlfect<span class="dot">.</span></h1>', unsafe_allow_html=True)
+        st.markdown('<h1 class="mega">Closet Deck<span class="dot">.</span></h1>', unsafe_allow_html=True)
         st.markdown('<p class="lede">Tell it the weather and the plan. It builds the outfit '
                     'from clothes you already own. Start by picking a vibe: it only changes '
                     'the colours.</p>', unsafe_allow_html=True)

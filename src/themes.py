@@ -1,4 +1,4 @@
-"""Vibes (colour + type + shape themes) for Pearlfect.
+"""Vibes (colour + type + shape themes) for Closet Deck.
 
 Every vibe is a dictionary. apply_theme() turns one into CSS for Streamlit.
 Nothing here knows anything about the person using the app: a vibe is a look

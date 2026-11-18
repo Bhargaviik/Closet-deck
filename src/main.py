@@ -27,7 +27,7 @@ def ask_yes_no(question, default="n"):
     return ask(question + " (y/n)", default).lower().startswith("y")
 
 
-print("Pearlfect - answer 5 questions (press Enter to skip any)\n")
+print("Closet Deck - answer 5 questions (press Enter to skip any)\n")
 
 temp_c = ask_number("1. Temperature in degrees C", 18)
 is_raining = ask_yes_no("   Is it raining?")

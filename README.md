@@ -1,4 +1,4 @@
-# Pearlfect
+# Closet Deck
 
 A closet website for my own wardrobe. It sorts my 84 garments by occasion with pretrained image models (CLIP and FashionCLIP) and suggests outfits from the weather using plain, readable rules. Built with Python and Streamlit.
 
