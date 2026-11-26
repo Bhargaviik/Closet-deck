@@ -1,0 +1,11 @@
+# Extra packages for the machine-learning parts: the evaluation scripts
+# (embed.py, zero_shot.py, classifier.py) and the "Add a garment" feature.
+# NOT needed for the normal website, so Streamlit Cloud only installs requirements.txt.
+# Install locally with:  pip install -r requirements-ml.txt
+# Pinned to the versions the project was run with, so results can be repeated.
+-r requirements.txt
+torch==2.14.1
+transformers==5.19.0
+scikit-learn==1.9.1
+pillow
+numpy

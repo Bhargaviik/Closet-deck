@@ -45,8 +45,16 @@ def test_every_event_only_lists_known_parameters():
 
 def test_events_match_the_approved_plan():
     assert set(analytics.EVENTS) == {"step_view", "select_content", "outfit_requested",
-                                     "looks_refreshed", "rating_submitted", "experiment_exposure"}
+                                     "looks_refreshed", "rating_submitted", "experiment_exposure",
+                                     "closet_item_added"}
     assert analytics.KEY_EVENTS == ("rating_submitted",)
+
+
+def test_closet_item_added_sends_only_a_known_slot():
+    assert analytics.clean_params("closet_item_added", {"slot": "shoes"}) == {"slot": "shoes"}
+    # a name, a file name or an unknown slot never get through
+    assert analytics.clean_params("closet_item_added", dict(
+        slot="hat", name="white sneakers", file="IMG_0042.jpg")) == {}
 
 
 # ---- cleaning parameters (this is what keeps personal data out)

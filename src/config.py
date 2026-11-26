@@ -76,6 +76,12 @@ def feature_fair_looks():
     return is_on("CD_FEATURE_FAIR_LOOKS")
 
 
+def feature_add_garment():
+    """Add a garment from a photo; FashionCLIP suggests occasions. Local only: it needs
+    the packages in requirements-ml.txt and about 1.2 GB of memory."""
+    return is_on("CD_FEATURE_ADD_GARMENT")
+
+
 def feature_thermal_note():
     """Below 8 C, a look with pants shows: 'Cold day: wear a thermal under your pants.'"""
     return is_on("CD_FEATURE_THERMAL_NOTE")

@@ -5,10 +5,12 @@ import streamlit as st
 
 from engine import build_outfits, rank_outfits, rank_outfits_fair, thermal_note
 from layout import collage_svg, nav_html
+import add_garment_page
 import analytics
 import config
 import consent
 import footer
+import garments
 import privacy_page
 import ratings
 from themes import THEMES, WELCOME, apply_theme, landing_css
@@ -27,6 +29,7 @@ SLOT_TITLES = {
     "outer": "Jackets and coats",
     "bottom": "Bottoms",
     "accessory": "Accessories",
+    "shoes": "Shoes",          # tab only appears once a pair of shoes has been added
 }
 LAYER_CHOICES = {"Let the weather decide": None, "Just a top": 1, "Top + mid layer": 2}
 
@@ -82,10 +85,24 @@ def load_catalogue():
     return pd.read_csv("data/catalogue.csv", dtype={"id": str})
 
 
+def load_closet():
+    """The catalogue, plus the garments I added myself if that feature is switched on.
+
+    The two are joined in memory only; catalogue.csv is never changed. The added
+    garments are read fresh every time (not cached), so a new one shows up at once.
+    """
+    catalogue = load_catalogue()
+    if not config.feature_add_garment():
+        return catalogue
+    return garments.merge_closet(catalogue, garments.load_user_garments())
+
+
 def photo_of(item_id):
     """Path of an item's photo, or None if the file is missing."""
+    # Added garments (ids like u001) keep their photos in data/uploads/
+    folder = garments.UPLOAD_DIR if str(item_id).startswith("u") else PHOTO_FOLDER
     for extension in (".jpeg", ".jpg"):
-        path = PHOTO_FOLDER / f"{item_id}{extension}"
+        path = folder / f"{item_id}{extension}"
         if path.exists():
             return str(path)
     return None
@@ -122,14 +139,18 @@ def vibe_page():
 
 # ---------------------------------------------------------------- page 2
 def closet_page():
-    catalogue = load_catalogue()
+    catalogue = load_closet()
     theme = THEMES[st.session_state.theme]
     st.markdown(nav_html(2), unsafe_allow_html=True)
     with st.container(key="hero-small"):
         st.markdown(collage_svg(theme["collage"], width=600, height=420, small=True), unsafe_allow_html=True)
         st.markdown(f'<p class="eyebrow">{len(catalogue)} pieces</p>', unsafe_allow_html=True)
         st.markdown('<h1 class="mega">Your closet</h1>', unsafe_allow_html=True)
-        left, right, _ = st.columns([1.4, 1.4, 4])
+        if config.feature_add_garment():
+            left, right, extra, _ = st.columns([1.4, 1.4, 1.4, 2.6])
+            extra.button("Add a garment", on_click=go, args=("add",))
+        else:
+            left, right, _ = st.columns([1.4, 1.4, 4])          # the original layout
         left.button("Change vibe", on_click=go, args=("vibe",))
         right.button("Get my outfit", on_click=request_outfit)
     st.markdown(f'<div class="ribbon"></div>', unsafe_allow_html=True)
@@ -151,7 +172,7 @@ def closet_page():
 
 # ---------------------------------------------------------------- page 3
 def questions_page():
-    catalogue = load_catalogue()
+    catalogue = load_closet()
     st.markdown(nav_html(3), unsafe_allow_html=True)
     with st.container(key="questions-wrap"):
         st.markdown('<h1 class="mega" style="margin-top:1.5rem">What are we wearing?</h1>',
@@ -241,7 +262,7 @@ def questions_page():
 page = st.session_state.page
 analytics.capture_utm()
 if page != "privacy":
-    analytics.track_step({"vibe": "vibe", "closet": "closet"}.get(page, "looks"))
+    analytics.track_step({"vibe": "vibe", "closet": "closet", "add": "add_garment"}.get(page, "looks"))
 if page == "vibe":
     apply_theme(WELCOME, previews=THEMES)
     st.markdown(landing_css(), unsafe_allow_html=True)
@@ -252,6 +273,9 @@ else:
         closet_page()
     elif page == "privacy":
         privacy_page.render()
+    elif page == "add" and config.feature_add_garment():
+        add_garment_page.render(load_closet(), garments.load_user_garments(),
+                                [c for c in COLOURS if c != "no preference"], go)
     else:
         questions_page()
 

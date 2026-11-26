@@ -11,5 +11,9 @@ data/polyvore/
 .streamlit/secrets.toml
 *.secret
 
+# garments I add in the app: personal photos, never commit
+data/uploads/
+data/user_garments.csv
+
 # test and tool caches
 .pytest_cache/

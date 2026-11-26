@@ -61,7 +61,8 @@ def _bool(value):
 
 # Every parameter name that may ever be sent, and what its value must look like.
 PARAM_RULES = {
-    "step": _choice("vibe", "closet", "looks"),
+    "step": _choice("vibe", "closet", "looks", "add_garment"),
+    "slot": _choice("base", "mid", "outer", "bottom", "shoes"),
     "content_type": _choice("vibe"),
     "item_id": _slug,
     "vibe": _slug,
@@ -88,6 +89,7 @@ EVENTS = {
     "rating_submitted": ("score", "scale_max", "look_position", "occasion", "style",
                          "temp_band", "raining"),
     "experiment_exposure": ("experiment_id", "variant"),        # used from Step 5
+    "closet_item_added": ("slot",),        # only the section; never the name, file or photo
 }
 
 # Marking an event as a "key event" is done in the GA4 screen (Admin > Events), not in
