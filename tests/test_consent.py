@@ -83,3 +83,13 @@ def test_ga4_id_must_have_the_right_shape(monkeypatch):
     for bad in ("", "UA-123456-1", "G-", "g-abc123xyz9", "G-ABC'; alert(1)//"):
         monkeypatch.setenv("GA4_MEASUREMENT_ID", bad)
         assert config.ga4_measurement_id() is None
+
+
+# ---- init() must read the saved choice before the page runs
+def test_init_does_nothing_when_switch_is_off(monkeypatch):
+    class Fake:
+        session_state = {}
+    monkeypatch.setattr(consent, "st", Fake())
+    monkeypatch.delenv("CD_CONSENT_ENABLED", raising=False)
+    consent.init()
+    assert Fake.session_state == {}

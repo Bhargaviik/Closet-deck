@@ -7,6 +7,7 @@ import streamlit as st
 
 from engine import build_outfits, rank_outfits
 from layout import collage_svg, nav_html
+import analytics
 import consent
 import footer
 import privacy_page
@@ -35,6 +36,7 @@ if "page" not in st.session_state:
     st.session_state.page = "vibe"
 if "theme" not in st.session_state:
     st.session_state.theme = "gingham"
+consent.init()      # read the visitor's saved cookie choice (does nothing if the switch is off)
 
 
 def go(page):
@@ -54,15 +56,25 @@ def save_rating(score, outfit, context):
                          context["layers"], context["colour"], context["round"],
                          " | ".join(outfit), score])
     st.session_state.saved_msg = f"Saved: {score} out of 5"
+    analytics.track("rating_submitted", score=score, scale_max=5, look_position=context["look"],
+                    occasion=context["occasion"], style=context["style"],
+                    temp_band=analytics.temp_band(context["temp_c"]), raining=context["raining"])
 
 
 def next_round():
     st.session_state.round = st.session_state.get("round", 0) + 1
+    analytics.track("looks_refreshed", round=st.session_state.round)
 
 
 def choose_theme(key):
     st.session_state.theme = key
     st.session_state.page = "closet"
+    analytics.track("select_content", content_type="vibe", item_id=key)
+
+
+def request_outfit():
+    st.session_state.page = "questions"
+    analytics.track("outfit_requested", vibe=st.session_state.theme)
 
 
 @st.cache_data
@@ -119,7 +131,7 @@ def closet_page():
         st.markdown('<h1 class="mega">Your closet</h1>', unsafe_allow_html=True)
         left, right, _ = st.columns([1.4, 1.4, 4])
         left.button("Change vibe", on_click=go, args=("vibe",))
-        right.button("Get my outfit", on_click=go, args=("questions",))
+        right.button("Get my outfit", on_click=request_outfit)
     st.markdown(f'<div class="ribbon"></div>', unsafe_allow_html=True)
 
     with st.container(key="closet-grid"):
@@ -191,7 +203,7 @@ def questions_page():
                     st.caption("Rate this look (1 = no way, 5 = perfect)")
                     context = {"temp_c": temp_c, "raining": is_raining, "occasion": occasion,
                                "style": style, "layers": layer_choice, "colour": colour,
-                               "round": st.session_state.round}
+                               "round": st.session_state.round, "look": number}
                     stars = st.columns([1, 1, 1, 1, 1, 6])
                     for score, star in enumerate(stars[:5], start=1):
                         star.button(str(score), key=f"rate-{number}-{score}",
@@ -203,6 +215,9 @@ def questions_page():
 
 # ---------------------------------------------------------------- main
 page = st.session_state.page
+analytics.capture_utm()
+if page != "privacy":
+    analytics.track_step({"vibe": "vibe", "closet": "closet"}.get(page, "looks"))
 if page == "vibe":
     apply_theme(WELCOME, previews=THEMES)
     st.markdown(landing_css(), unsafe_allow_html=True)
@@ -216,6 +231,8 @@ else:
     else:
         questions_page()
 
-# Consent features. Both do nothing unless CD_CONSENT_ENABLED is switched on.
+# Consent and analytics. All of these do nothing unless their switches are on
+# (CD_CONSENT_ENABLED, CD_GA4_ENABLED) and the visitor accepted analytics.
 footer.render((WELCOME if page == "vibe" else THEMES[st.session_state.theme])["text"])
 consent.render()
+analytics.flush()

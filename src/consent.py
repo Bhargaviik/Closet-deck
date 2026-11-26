@@ -145,6 +145,16 @@ def _start_state():
     st.session_state.consent_ready = True
 
 
+def init():
+    """Call near the top of app.py, so the saved choice is known before anything else runs.
+
+    Without this, a returning visitor's saved choice would only be read at the END of the
+    first run, and the first events (and the UTM tags) of that visit would be missed.
+    """
+    if config.consent_enabled():
+        _start_state()
+
+
 def analytics_allowed():
     """Other code asks this before it records anything. True only after Accept."""
     return config.consent_enabled() and st.session_state.get("consent") is True

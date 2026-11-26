@@ -49,3 +49,13 @@ def ga4_measurement_id():
     """The GA4 ID from the environment, or None if it is missing or malformed."""
     value = get_setting("GA4_MEASUREMENT_ID")
     return value if GA4_ID_PATTERN.match(value) else None
+
+
+def ga4_enabled():
+    """Switch for Google Analytics 4. Needs the consent switch too, and a valid ID."""
+    return is_on("CD_GA4_ENABLED")
+
+
+def ga4_debug():
+    """Switch for GA4 DebugView. Events then show up live in Google's DebugView screen."""
+    return is_on("CD_GA4_DEBUG")
