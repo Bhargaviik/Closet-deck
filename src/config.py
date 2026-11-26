@@ -68,3 +68,14 @@ def ga4_debug():
 def feature_top3():
     """Top 3 feature: rate each look on 1 to 3 (bad, meh, awesome) instead of 1 to 5."""
     return is_on("CD_FEATURE_TOP3")
+
+
+def feature_fair_looks():
+    """Fair ranking: equal scores are not decided by catalogue order, and the three
+    looks differ by top, outer layer and bottom (engine.rank_outfits_fair)."""
+    return is_on("CD_FEATURE_FAIR_LOOKS")
+
+
+def feature_thermal_note():
+    """Below 8 C, a look with pants shows: 'Cold day: wear a thermal under your pants.'"""
+    return is_on("CD_FEATURE_THERMAL_NOTE")

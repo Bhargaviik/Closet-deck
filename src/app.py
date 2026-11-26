@@ -3,7 +3,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from engine import build_outfits, rank_outfits
+from engine import build_outfits, rank_outfits, rank_outfits_fair, thermal_note
 from layout import collage_svg, nav_html
 import analytics
 import config
@@ -187,11 +187,21 @@ def questions_page():
             preferred = None if colour == "no preference" else colour
             if "round" not in st.session_state:
                 st.session_state.round = 0
-            best = rank_outfits(outfits, catalogue, style, preferred, top=3,
-                                temp_c=temp_c, skip=st.session_state.round)
+            if config.feature_fair_looks():
+                # Fair ranking. The seed is today's answers, so the same answers always
+                # give the same looks, but different answers break ties differently.
+                seed = f"{temp_c}|{is_raining}|{occasion}|{style}|{layer_choice}|{colour}"
+                def rank(skip):
+                    return rank_outfits_fair(outfits, catalogue, style, preferred, top=3,
+                                             temp_c=temp_c, skip=skip, seed=seed)
+            else:
+                def rank(skip):
+                    return rank_outfits(outfits, catalogue, style, preferred, top=3,
+                                        temp_c=temp_c, skip=skip)
+            best = rank(st.session_state.round)
             if not best:
-                st.session_state.round = 0
-                best = rank_outfits(outfits, catalogue, style, preferred, top=3, temp_c=temp_c)
+                st.session_state.round = 0          # no more new looks: start again
+                best = rank(0)
             for number, (score, outfit) in enumerate(best, start=1):
                 with st.container(key=f"look-{number}"):
                     st.markdown(f'<span class="tab">Look 0{number}</span>', unsafe_allow_html=True)
@@ -200,6 +210,9 @@ def questions_page():
                         path = photo_of(photo_lookup[name])
                         if path:
                             column.image(path, caption=name)
+                    note = thermal_note(outfit, temp_c) if config.feature_thermal_note() else None
+                    if note:
+                        st.caption(note)
                     context = {"temp_c": temp_c, "raining": is_raining, "occasion": occasion,
                                "style": style, "layers": layer_choice, "colour": colour,
                                "round": st.session_state.round, "look": number}

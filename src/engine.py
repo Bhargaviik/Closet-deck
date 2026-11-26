@@ -1,3 +1,4 @@
+import hashlib
 from itertools import product
 
 # ---------- constants (lookup tables) ----------
@@ -271,3 +272,130 @@ def rank_outfits(outfits, catalogue, style, preferred_color=None, top=3, temp_c=
         if pair not in chosen:
             chosen.append(pair)
     return chosen[skip * top: skip * top + top]
+
+
+# ---------- fair ranking (switch CD_FEATURE_FAIR_LOOKS) ----------
+# Two problems with rank_outfits above:
+#   1. Ties: Python's sort keeps equal scores in their original order, and that order
+#      comes from the catalogue rows. So among equally good outfits, the garment in an
+#      earlier row always wins, and later rows rarely get shown.
+#   2. Variety: the three looks only had to differ by top, so all three could use the
+#      same jeans.
+# rank_outfits_fair fixes both, and stays repeatable: the same inputs give the same looks.
+
+PANTS_WORDS = ["pants", "jeans", "flares"]     # trousers of any kind (not skirts, shorts, tights)
+THERMAL_BELOW_C = 8                            # same border as the "cold" weather band
+
+
+def is_pants(name):
+    return any(word in name for word in PANTS_WORDS)
+
+
+def tie_breaker(outfit, seed=""):
+    """A fixed 'shuffle number' for an outfit, used only when scores are equal.
+
+    It is made from the item names (and today's answers, via seed), so it has nothing
+    to do with the catalogue row order, but it is the same every time for the same
+    inputs. We use hashlib.md5 and not Python's hash(), because hash() gives different
+    numbers each time Python starts, which would make the looks change on every restart.
+    """
+    text = seed + "|" + "|".join(outfit)
+    return hashlib.md5(text.encode("utf-8")).hexdigest()
+
+
+def outfit_parts(outfit, slot_of):
+    """The top, the outer layer and the bottom of an outfit (None if it has none).
+
+    Leggings and tights count as underwear, not as the bottom. A dress is the top and
+    has no separate bottom.
+    """
+    parts = {"top": None, "outer": None, "bottom": None}
+    for name in outfit:
+        slot = slot_of.get(name)
+        if slot == "base" and parts["top"] is None:
+            parts["top"] = name
+        elif slot == "outer":
+            parts["outer"] = name
+        elif slot == "bottom" and not is_legwear(name):
+            parts["bottom"] = name
+    return parts
+
+
+def _shares_part(parts, chosen_parts, keys):
+    """True if this outfit uses a top/outer/bottom (in keys) that a chosen look already uses."""
+    return any(parts[k] is not None and parts[k] == other[k]
+               for other in chosen_parts for k in keys)
+
+
+def rank_outfits_fair(outfits, catalogue, style, preferred_color=None, top=3, temp_c=None,
+                      skip=0, seed=""):
+    """Like rank_outfits, but fair to ties and with more variety. Same return format.
+
+    How one round of `top` looks is picked:
+      - Best score first, as before. Scores are rounded to 6 decimals, so two outfits
+        that differ only by a tiny computer rounding error count as a real tie.
+      - Among equal scores: prefer outfits whose top, outer layer and bottom have been
+        shown least so far (so every pair of jeans or yoga pants gets a turn), then the
+        fixed tie_breaker number.
+      - The looks of one round must not share a top, an outer layer or a bottom. If the
+        closet is too small for that (for example only two jackets fit), we relax it step
+        by step: "different top and bottom", then "different top", then "anything".
+    Each round only uses outfits not shown in an earlier round. skip=1 is the second round.
+    """
+    weather = weather_from_temperature(temp_c) if temp_c is not None else None
+    info = catalogue.set_index("name")[["formality", "color", "warmth"]].to_dict("index")
+    slot_of = dict(zip(catalogue["name"], catalogue["slot"]))
+
+    scored = []
+    for outfit in outfits:
+        points = score_outfit(outfit, info, style, preferred_color, weather)
+        scored.append((round(points, 6), tie_breaker(outfit, seed), points, outfit))
+    scored.sort(key=lambda row: (-row[0], row[1]))      # best first, ties in shuffle order
+    parts = {row[3]: outfit_parts(row[3], slot_of) for row in scored}
+
+    shown = set()        # outfits already used in an earlier round
+    times_used = {}      # how often each garment was a top, outer or bottom so far
+
+    def usage(outfit):
+        return sum(times_used.get(name, 0) for name in parts[outfit].values() if name)
+
+    def pick_one(chosen, keys):
+        """Best outfit allowed next to the looks already chosen in this round, or None."""
+        best_score, group = None, []
+        for rounded, shuffle, points, outfit in scored:
+            if best_score is not None and rounded < best_score:
+                break                                    # past the tied group: stop looking
+            if outfit in shown or outfit in [c[1] for c in chosen]:
+                continue
+            if _shares_part(parts[outfit], [parts[c[1]] for c in chosen], keys):
+                continue
+            best_score = rounded
+            group.append((usage(outfit), shuffle, points, outfit))
+        if not group:
+            return None
+        _, _, points, outfit = min(group)                # least used first, then shuffle number
+        return points, outfit
+
+    result = []
+    for _ in range(skip + 1):
+        chosen = []
+        for keys in (("top", "outer", "bottom"), ("top", "bottom"), ("top",), ()):
+            while len(chosen) < top:
+                pick = pick_one(chosen, keys)
+                if pick is None:
+                    break
+                chosen.append(pick)
+        for _, outfit in chosen:
+            shown.add(outfit)
+            for name in parts[outfit].values():
+                if name:
+                    times_used[name] = times_used.get(name, 0) + 1
+        result = chosen
+    return result
+
+
+def thermal_note(outfit, temp_c):
+    """A tip for cold days when a look uses pants, otherwise None."""
+    if temp_c < THERMAL_BELOW_C and any(is_pants(name) for name in outfit):
+        return "Cold day: wear a thermal under your pants."
+    return None
