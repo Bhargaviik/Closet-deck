@@ -1,5 +1,3 @@
-import csv
-from datetime import datetime
 from pathlib import Path
 
 import pandas as pd
@@ -8,9 +6,11 @@ import streamlit as st
 from engine import build_outfits, rank_outfits
 from layout import collage_svg, nav_html
 import analytics
+import config
 import consent
 import footer
 import privacy_page
+import ratings
 from themes import THEMES, WELCOME, apply_theme, landing_css
 
 st.set_page_config(page_title="Closet Deck", page_icon="🪞", layout="wide")
@@ -43,20 +43,20 @@ def go(page):
     st.session_state.page = page
 
 
-def save_rating(score, outfit, context):
-    """Add one line to data/ratings.csv. This only logs; it does not change the engine."""
-    is_new = not RATINGS_FILE.exists()
-    with open(RATINGS_FILE, "a", newline="", encoding="utf-8") as file:
-        writer = csv.writer(file)
-        if is_new:
-            writer.writerow(["time", "temp_c", "raining", "occasion", "style", "layers",
-                             "colour", "round", "outfit", "score"])
-        writer.writerow([datetime.now().isoformat(timespec="seconds"), context["temp_c"],
-                         context["raining"], context["occasion"], context["style"],
-                         context["layers"], context["colour"], context["round"],
-                         " | ".join(outfit), score])
-    st.session_state.saved_msg = f"Saved: {score} out of 5"
-    analytics.track("rating_submitted", score=score, scale_max=5, look_position=context["look"],
+def rating_scale():
+    """3 when the top 3 feature is switched on (bad, meh, awesome), otherwise the old 5."""
+    return 3 if config.feature_top3() else 5
+
+
+def save_rating(score, scale, outfit, context):
+    """Add one line to data/ratings.csv. This only logs; it does not change the engine.
+
+    `scale` (3 or 5) is saved with the score, so the two kinds of rating are never mixed up.
+    """
+    ratings.append_row(RATINGS_FILE, ratings.make_row(score, scale, outfit, context))
+    word = f" ({ratings.label(score, scale)})" if scale == 3 else ""
+    st.session_state.saved_msg = f"Saved: {score} out of {scale}{word}"
+    analytics.track("rating_submitted", score=score, scale_max=scale, look_position=context["look"],
                     occasion=context["occasion"], style=context["style"],
                     temp_band=analytics.temp_band(context["temp_c"]), raining=context["raining"])
 
@@ -200,14 +200,25 @@ def questions_page():
                         path = photo_of(photo_lookup[name])
                         if path:
                             column.image(path, caption=name)
-                    st.caption("Rate this look (1 = no way, 5 = perfect)")
                     context = {"temp_c": temp_c, "raining": is_raining, "occasion": occasion,
                                "style": style, "layers": layer_choice, "colour": colour,
                                "round": st.session_state.round, "look": number}
-                    stars = st.columns([1, 1, 1, 1, 1, 6])
-                    for score, star in enumerate(stars[:5], start=1):
-                        star.button(str(score), key=f"rate-{number}-{score}",
-                                    on_click=save_rating, args=(score, outfit, context))
+                    scale = rating_scale()
+                    if scale == 3:
+                        # Top 3 feature: three buttons with words, 1 = bad, 2 = meh, 3 = awesome
+                        st.caption("Rate this look: 1 = bad, 2 = meh, 3 = awesome")
+                        buttons = st.columns([1.3, 1.3, 1.6, 5])
+                        for score, button in zip((1, 2, 3), buttons):
+                            button.button(f"{score} · {ratings.label(score, 3)}",
+                                          key=f"rate-{number}-{score}", on_click=save_rating,
+                                          args=(score, 3, outfit, context))
+                    else:
+                        # Old behaviour, unchanged: five numbered buttons
+                        st.caption("Rate this look (1 = no way, 5 = perfect)")
+                        stars = st.columns([1, 1, 1, 1, 1, 6])
+                        for score, star in enumerate(stars[:5], start=1):
+                            star.button(str(score), key=f"rate-{number}-{score}",
+                                        on_click=save_rating, args=(score, 5, outfit, context))
             if "saved_msg" in st.session_state:
                 st.success(st.session_state.pop("saved_msg"))
             st.button("Show me different looks", on_click=next_round)

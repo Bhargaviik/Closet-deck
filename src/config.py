@@ -59,3 +59,12 @@ def ga4_enabled():
 def ga4_debug():
     """Switch for GA4 DebugView. Events then show up live in Google's DebugView screen."""
     return is_on("CD_GA4_DEBUG")
+
+
+# ------------------------------------------------------------- feature switches
+# Each new app feature has its own switch, so a broken feature can be turned off
+# before the presentation without touching the code.
+
+def feature_top3():
+    """Top 3 feature: rate each look on 1 to 3 (bad, meh, awesome) instead of 1 to 5."""
+    return is_on("CD_FEATURE_TOP3")

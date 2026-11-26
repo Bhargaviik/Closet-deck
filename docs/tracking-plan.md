@@ -10,6 +10,7 @@ What the app measures, why, and how to check each event. Nothing is sent unless 
 | `CD_GA4_ENABLED=1` | Allow GA4 (still needs consent + a valid ID) |
 | `GA4_MEASUREMENT_ID=G-XXXXXXXXXX` | Your GA4 web stream ID |
 | `CD_GA4_DEBUG=1` | Mark events for GA4 DebugView (use locally only) |
+| `CD_FEATURE_TOP3=1` | Rate looks on 1 to 3 instead of 1 to 5 (changes `rating_submitted`) |
 
 Set them as environment variables locally, or in Streamlit Cloud under *App settings > Secrets*.
 
@@ -21,7 +22,7 @@ Set them as environment variables locally, or in Streamlit Cloud under *App sett
 | `select_content` | A vibe is picked | `content_type=vibe`, `item_id` | no | Primary metric of experiment 01 |
 | `outfit_requested` | "Get my outfit" is clicked | `vibe` | no | Funnel step |
 | `looks_refreshed` | "Show me more" is clicked | `round` | no | Engagement |
-| `rating_submitted` | A rating is saved | `score`, `scale_max`, `look_position`, `occasion`, `style`, `temp_band`, `raining` | **yes** | The one conversion |
+| `rating_submitted` | A rating is saved | `score`, `scale_max`, `look_position`, `occasion`, `style`, `temp_band`, `raining` | **yes** | The one conversion. `scale_max` is 3 when `CD_FEATURE_TOP3` is on (1 bad, 2 meh, 3 awesome), otherwise 5. A `score` above its `scale_max` is dropped. Never average scores across the two scales. |
 | `experiment_exposure` | A visitor is assigned a test variant (Step 5) | `experiment_id`, `variant` | no | Needed to compare variants |
 
 Every event also carries `utm_source`, `utm_medium`, `utm_campaign`, `utm_content` if the visit had valid ones.

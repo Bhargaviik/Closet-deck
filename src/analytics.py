@@ -44,6 +44,13 @@ def _int_range(low, high):
     return check
 
 
+def _int_choice(*allowed):
+    def check(value):
+        ok = isinstance(value, int) and not isinstance(value, bool) and value in allowed
+        return value if ok else _BAD
+    return check
+
+
 def _slug(value):
     return value if isinstance(value, str) and SLUG.match(value) else _BAD
 
@@ -59,8 +66,10 @@ PARAM_RULES = {
     "item_id": _slug,
     "vibe": _slug,
     "round": _int_range(0, 99),
-    "score": _int_range(1, 10),
-    "scale_max": _int_range(1, 10),
+    # Ratings are 1 to 3 (top 3 feature) or 1 to 5 (old scale, used while the
+    # CD_FEATURE_TOP3 switch is off). clean_params also checks score <= scale_max.
+    "score": _int_range(1, 5),
+    "scale_max": _int_choice(3, 5),
     "look_position": _int_range(1, 3),
     "occasion": _choice("daily", "formal", "party", "date", "sport"),
     "style": _int_range(1, 3),
@@ -109,6 +118,10 @@ def clean_params(event, params):
         checked = PARAM_RULES[name](value)
         if checked is not _BAD:
             cleaned[name] = checked                    # invalid value: dropped too
+    # A score only makes sense together with its scale: 4 is fine out of 5 but
+    # impossible out of 3. Without a valid scale we cannot read the score, so drop it.
+    if "score" in cleaned and cleaned["score"] > cleaned.get("scale_max", 0):
+        del cleaned["score"]
     return cleaned
 
 

@@ -57,6 +57,28 @@ def test_valid_params_pass():
     assert cleaned["score"] == 4 and cleaned["raining"] is False and len(cleaned) == 7
 
 
+def test_three_point_rating_passes():
+    cleaned = analytics.clean_params("rating_submitted", dict(score=3, scale_max=3))
+    assert cleaned == {"score": 3, "scale_max": 3}
+
+
+def test_score_above_its_scale_is_dropped():
+    # 4 is a valid score out of 5 but impossible out of 3
+    assert analytics.clean_params("rating_submitted", dict(score=4, scale_max=3)) == {"scale_max": 3}
+
+
+def test_score_without_a_valid_scale_is_dropped():
+    assert analytics.clean_params("rating_submitted", dict(score=2)) == {}
+    assert analytics.clean_params("rating_submitted", dict(score=2, scale_max=4)) == {}
+
+
+def test_top3_switch_is_off_by_default(monkeypatch):
+    monkeypatch.delenv("CD_FEATURE_TOP3", raising=False)
+    assert config.feature_top3() is False
+    monkeypatch.setenv("CD_FEATURE_TOP3", "1")
+    assert config.feature_top3() is True
+
+
 def test_free_text_is_dropped():
     assert analytics.clean_params("rating_submitted", {"occasion": "my email is a@b.de"}) == {}
     assert analytics.clean_params("step_view", {"step": "Anna's closet"}) == {}
