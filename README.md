@@ -68,3 +68,5 @@ I used Claude (Anthropic) as a coding and writing assistant. The details are in 
 - FashionCLIP: Chia et al. (2022), [patrickjohncyh/fashion-clip](https://huggingface.co/patrickjohncyh/fashion-clip), MIT licence
 - Fonts: Fraunces, Jost and Caprasimo (Google Fonts, SIL Open Font Licence)
 - Garment photos and labels: my own
+
+The code in this repository is released under the [MIT licence](LICENSE). The garment photos in `data/Photos/` are not covered by it: they are my personal photos, all rights reserved, and may not be reused.
