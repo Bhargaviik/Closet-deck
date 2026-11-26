@@ -136,6 +136,19 @@ def candidates_for_slot(catalogue, slot, occasion, is_raining, notes=None):
     return matching
 
 
+def shoes_missing_reason(catalogue, available, occasion):
+    """One sentence saying why no shoes could be used today.
+
+    available is the closet after the weather filter. If no shoes survive that filter,
+    the weather is the reason (wrong season, or only rain boots on a dry day).
+    Otherwise there are weather-fitting shoes, but none is labelled for the occasion.
+    """
+    if (available["slot"] == "shoes").any():
+        return f"None of your shoes is labelled '{occasion}', so these looks have no shoes."
+    return ("None of your shoes suits this weather (season, or rain boots on a dry day), "
+            "so these looks have no shoes.")
+
+
 def build_outfits(catalogue, temp_c, occasion, is_raining=False, extra_layer=False,
                   upper_layers=None, notes=None):
     """Returns (list of outfits, name of a slot with no items or None)."""
@@ -160,6 +173,12 @@ def build_outfits(catalogue, temp_c, occasion, is_raining=False, extra_layer=Fal
         if slot == "bottom":
             # leggings and tights are underwear for skirts, never the bottom on their own
             found = found[~found["name"].apply(is_legwear)]
+        if found.empty and slot == "shoes":
+            # Shoes are optional: a look without shoes is better than no looks at all.
+            # We say why, so the gap is visible (the Gap Finder can list it later).
+            if notes is not None:
+                notes.append(shoes_missing_reason(catalogue, available, occasion))
+            continue
         if found.empty:
             return [], slot
         used_slots.append(slot)
